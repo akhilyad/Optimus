@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Activity Logs{% endblock %}
+{% block page_title %}Activity Logs{% endblock %}
+
+{% block content %}
+<div class="logs-page">
+  <div class="glass-card">
+    <div class="card-header-custom">
+      <h6><i class="bi bi-terminal-fill me-2"></i>System Activity</h6>
+      <div class="d-flex gap-2 ms-auto">
+        <a href="{{ url_for('logs') }}" class="btn btn-sm btn-ghost {% if not current_level %}active{% endif %}">All</a>
+        <a href="{{ url_for('logs', level='success') }}" class="btn btn-sm btn-ghost {% if current_level == 'success' %}active{% endif %} text-success">Success</a>
+        <a href="{{ url_for('logs', level='info') }}" class="btn btn-sm btn-ghost {% if current_level == 'info' %}active{% endif %} text-info">Info</a>
+        <a href="{{ url_for('logs', level='warning') }}" class="btn btn-sm btn-ghost {% if current_level == 'warning' %}active{% endif %} text-warning">Warning</a>
+        <a href="{{ url_for('logs', level='error') }}" class="btn btn-sm btn-ghost {% if current_level == 'error' %}active{% endif %} text-danger">Error</a>
+      </div>
+    </div>
+
+    <div class="log-terminal" id="logTerminal">
+      {% if logs.items %}
+      {% for log in logs.items %}
+      <div class="log-entry {{ log.level }}">
+        <span class="log-time">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+        <span class="log-level-badge {{ log.level }}">{{ log.level.upper() }}</span>
+        <span class="log-type">{{ log.event_type }}</span>
+        <span class="log-msg">{{ log.message }}</span>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div class="log-empty">
+        <span class="text-muted">No log entries found.</span>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Pagination -->
+    {% if logs.pages > 1 %}
+    <nav class="pagination-nav mt-3">
+      <ul class="pagination pagination-sm">
+        {% if logs.has_prev %}
+        <li class="page-item">
+          <a class="page-link" href="{{ url_for('logs', page=logs.prev_num, level=current_level) }}">Previous</a>
+        </li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ logs.page }} of {{ logs.pages }}</span></li>
+        {% if logs.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="{{ url_for('logs', page=logs.next_num, level=current_level) }}">Next</a>
+        </li>
+        {% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+// Auto-scroll to bottom of log terminal
+const terminal = document.getElementById('logTerminal');
+if (terminal) terminal.scrollTop = terminal.scrollHeight;
+</script>
+{% endblock %}

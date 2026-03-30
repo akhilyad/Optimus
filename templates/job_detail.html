@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }} - {{ job.company }}{% endblock %}
+{% block page_title %}Job Details{% endblock %}
+
+{% block content %}
+<div class="job-detail-page">
+  <div class="back-nav mb-3">
+    <a href="{{ url_for('jobs') }}" class="btn btn-ghost btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Back to Jobs
+    </a>
+  </div>
+
+  <div class="job-detail-grid">
+    <!-- Main content -->
+    <div class="job-detail-main">
+      <div class="glass-card job-detail-header">
+        <div class="d-flex align-items-start gap-4">
+          <div class="job-logo-large">
+            {% if job.company_logo %}
+            <img src="{{ job.company_logo }}" alt="{{ job.company }}" onerror="this.parentElement.textContent='{{ job.company[0].upper() }}'">
+            {% else %}
+            {{ job.company[0].upper() }}
+            {% endif %}
+          </div>
+          <div class="flex-grow-1">
+            <h1 class="job-detail-title">{{ job.title }}</h1>
+            <div class="job-detail-company">{{ job.company }}</div>
+            <div class="job-detail-meta">
+              <span><i class="bi bi-geo-alt me-1"></i>{{ job.location or 'Remote' }}</span>
+              {% if job.salary %}<span><i class="bi bi-currency-dollar me-1"></i>{{ job.salary }}</span>{% endif %}
+              {% if job.remote %}<span class="remote-badge"><i class="bi bi-house-fill me-1"></i>Remote</span>{% endif %}
+              <span><i class="bi bi-building me-1"></i>{{ job.source|title }}</span>
+              <span><i class="bi bi-clock me-1"></i>{{ job.scraped_at|timeago }}</span>
+            </div>
+            {% if job.tags %}
+            <div class="job-tags mt-2">
+              {% for tag in job.get_tags_list() %}
+              <span class="tag-chip">{{ tag }}</span>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="match-score-large {{ job.match_score|score_color }}">
+            <div class="match-number-large">{{ job.match_score|int }}%</div>
+            <div class="match-label">Match Score</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Job description -->
+      <div class="glass-card mt-3">
+        <div class="card-header-custom">
+          <h6><i class="bi bi-file-text me-2"></i>Job Description</h6>
+        </div>
+        <div class="job-description">
+          {{ job.description | replace('\n', '<br>') | safe }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="job-detail-sidebar">
+      <!-- Apply card -->
+      <div class="glass-card apply-card">
+        {% if existing_app %}
+        <div class="already-applied">
+          <i class="bi bi-check-circle-fill text-success"></i>
+          <div>
+            <div class="fw-semibold">Already Applied</div>
+            <div class="text-muted small">{{ existing_app.applied_at|timeago }}</div>
+            <span class="status-badge {{ existing_app.status }}">{{ existing_app.status|title }}</span>
+          </div>
+        </div>
+        {% else %}
+        <h6 class="mb-3">Apply to this job</h6>
+
+        <!-- Auto Apply -->
+        <button class="btn btn-primary w-100 mb-2" onclick="autoApplyJob({{ job.id }})">
+          <i class="bi bi-robot me-2"></i>Auto Apply
+          <span class="spinner-border spinner-border-sm ms-1 d-none" id="applySpinner"></span>
+        </button>
+
+        <!-- Manual / Mark Applied -->
+        <button class="btn btn-outline-secondary w-100 mb-3" onclick="markApplied({{ job.id }})">
+          <i class="bi bi-check me-2"></i>Mark as Applied
+        </button>
+
+        <!-- Direct link -->
+        <a href="{{ job.apply_url }}" target="_blank" class="btn btn-ghost w-100">
+          <i class="bi bi-box-arrow-up-right me-2"></i>Open Original Listing
+        </a>
+        {% endif %}
+
+        <!-- Save/Hide -->
+        <div class="job-quick-actions mt-3 pt-3 border-top border-secondary d-flex gap-2">
+          <button class="btn btn-sm btn-ghost flex-1" onclick="saveJob({{ job.id }}, this)">
+            <i class="bi bi-bookmark me-1"></i>Save
+          </button>
+          <button class="btn btn-sm btn-ghost flex-1" onclick="hideJob({{ job.id }}, this)">
+            <i class="bi bi-eye-slash me-1"></i>Hide
+          </button>
+        </div>
+      </div>
+
+      <!-- Cover letter -->
+      {% if cover_letter %}
+      <div class="glass-card mt-3">
+        <div class="card-header-custom">
+          <h6><i class="bi bi-magic me-2"></i>AI Cover Letter</h6>
+          <button class="btn btn-sm btn-ghost" onclick="regenerateCoverLetter({{ job.id }})">
+            <i class="bi bi-arrow-clockwise me-1"></i>Regenerate
+          </button>
+        </div>
+        <div class="cover-letter-text" id="coverLetterText">{{ cover_letter }}</div>
+        <button class="btn btn-sm btn-ghost mt-2" onclick="copyCoverLetter()">
+          <i class="bi bi-clipboard me-1"></i>Copy
+        </button>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+function autoApplyJob(jobId) {
+  const btn = event.target.closest('button');
+  const spinner = document.getElementById('applySpinner');
+  btn.disabled = true;
+  spinner.classList.remove('d-none');
+
+  const coverLetter = document.getElementById('coverLetterText')?.innerText || '';
+
+  fetch(`/api/apply/${jobId}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ cover_letter: coverLetter })
+  }).then(r => r.json()).then(data => {
+    showToast(data.message, data.success ? 'success' : 'warning');
+    if (data.success) {
+      setTimeout(() => location.reload(), 3000);
+    }
+  }).finally(() => {
+    btn.disabled = false;
+    spinner.classList.add('d-none');
+  });
+}
+
+function markApplied(jobId) {
+  const coverLetter = document.getElementById('coverLetterText')?.innerText || '';
+  fetch(`/api/apply-manual/${jobId}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ cover_letter: coverLetter })
+  }).then(r => r.json()).then(data => {
+    showToast(data.message, data.success ? 'success' : 'warning');
+    if (data.success) setTimeout(() => location.reload(), 1500);
+  });
+}
+
+function regenerateCoverLetter(jobId) {
+  const btn = event.target.closest('button');
+  btn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Generating...';
+  btn.disabled = true;
+
+  fetch('/api/generate-cover-letter', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ job_id: jobId })
+  }).then(r => r.json()).then(data => {
+    if (data.success) {
+      document.getElementById('coverLetterText').innerText = data.cover_letter;
+      showToast('Cover letter regenerated!', 'success');
+    }
+  }).finally(() => {
+    btn.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>Regenerate';
+    btn.disabled = false;
+  });
+}
+
+function copyCoverLetter() {
+  const text = document.getElementById('coverLetterText').innerText;
+  navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard!', 'success'));
+}
+</script>
+{% endblock %}

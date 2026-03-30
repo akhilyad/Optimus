@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Applications{% endblock %}
+{% block page_title %}Applications{% endblock %}
+
+{% block content %}
+<div class="applications-page">
+
+  <!-- Status tabs -->
+  <div class="status-tabs glass-card mb-3">
+    <a href="{{ url_for('applications') }}" class="status-tab {% if not current_status %}active{% endif %}">
+      All <span class="tab-count">{{ status_counts.all }}</span>
+    </a>
+    <a href="{{ url_for('applications', status='applied') }}" class="status-tab {% if current_status == 'applied' %}active{% endif %}">
+      Applied <span class="tab-count applied">{{ status_counts.applied }}</span>
+    </a>
+    <a href="{{ url_for('applications', status='interview') }}" class="status-tab {% if current_status == 'interview' %}active{% endif %}">
+      Interview <span class="tab-count interview">{{ status_counts.interview }}</span>
+    </a>
+    <a href="{{ url_for('applications', status='offer') }}" class="status-tab {% if current_status == 'offer' %}active{% endif %}">
+      Offer <span class="tab-count offer">{{ status_counts.offer }}</span>
+    </a>
+    <a href="{{ url_for('applications', status='rejected') }}" class="status-tab {% if current_status == 'rejected' %}active{% endif %}">
+      Rejected <span class="tab-count rejected">{{ status_counts.rejected }}</span>
+    </a>
+
+    <!-- Search -->
+    <form method="GET" class="ms-auto">
+      <input type="hidden" name="status" value="{{ current_status }}">
+      <div class="search-input-wrap-sm">
+        <i class="bi bi-search search-icon-sm"></i>
+        <input type="text" name="q" value="{{ search }}" placeholder="Search..." class="form-control form-control-sm search-input-sm">
+      </div>
+    </form>
+  </div>
+
+  <!-- Applications list -->
+  {% if applications.items %}
+  <div class="applications-list">
+    {% for app in applications.items %}
+    <div class="application-item glass-card" id="app-{{ app.id }}">
+      <div class="app-company-logo">
+        {{ app.job.company[0].upper() }}
+      </div>
+
+      <div class="app-info">
+        <div class="app-title">{{ app.job.title }}</div>
+        <div class="app-company">{{ app.job.company }}</div>
+        <div class="app-meta">
+          <span><i class="bi bi-geo-alt me-1"></i>{{ app.job.location }}</span>
+          <span class="source-pill {{ app.job.source }}">{{ app.job.source|title }}</span>
+          {% if app.auto_applied %}
+          <span class="auto-badge"><i class="bi bi-robot me-1"></i>Auto</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="app-timeline">
+        <div class="timeline-item">
+          <i class="bi bi-calendar3"></i>
+          <span>Applied {{ app.applied_at|timeago }}</span>
+        </div>
+        {% if app.notes %}
+        <div class="timeline-item notes">
+          <i class="bi bi-sticky"></i>
+          <span>{{ app.notes[:50] }}{% if app.notes|length > 50 %}...{% endif %}</span>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="app-status-control">
+        <div class="status-select-wrapper">
+          <select class="status-select {{ app.status }}" onchange="updateStatus({{ app.id }}, this.value, this)">
+            <option value="applied" {% if app.status == 'applied' %}selected{% endif %}>Applied</option>
+            <option value="interview" {% if app.status == 'interview' %}selected{% endif %}>Interview</option>
+            <option value="offer" {% if app.status == 'offer' %}selected{% endif %}>Offer</option>
+            <option value="rejected" {% if app.status == 'rejected' %}selected{% endif %}>Rejected</option>
+            <option value="withdrawn" {% if app.status == 'withdrawn' %}selected{% endif %}>Withdrawn</option>
+          </select>
+        </div>
+
+        <div class="app-quick-actions">
+          <a href="{{ app.job.apply_url }}" target="_blank" class="btn-icon" title="View original">
+            <i class="bi bi-box-arrow-up-right"></i>
+          </a>
+          <button class="btn-icon" title="Add note" onclick="showNoteModal({{ app.id }}, '{{ app.notes|e }}')">
+            <i class="bi bi-sticky"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Pagination -->
+  {% if applications.pages > 1 %}
+  <nav class="pagination-nav">
+    <ul class="pagination">
+      {% if applications.has_prev %}
+      <li class="page-item">
+        <a class="page-link" href="{{ url_for('applications', page=applications.prev_num, status=current_status, q=search) }}">
+          <i class="bi bi-chevron-left"></i>
+        </a>
+      </li>
+      {% endif %}
+      {% for page_num in applications.iter_pages() %}
+        {% if page_num %}
+        <li class="page-item {% if page_num == applications.page %}active{% endif %}">
+          <a class="page-link" href="{{ url_for('applications', page=page_num, status=current_status, q=search) }}">{{ page_num }}</a>
+        </li>
+        {% endif %}
+      {% endfor %}
+      {% if applications.has_next %}
+      <li class="page-item">
+        <a class="page-link" href="{{ url_for('applications', page=applications.next_num, status=current_status, q=search) }}">
+          <i class="bi bi-chevron-right"></i>
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+
+  {% else %}
+  <div class="empty-state glass-card">
+    <div class="empty-icon"><i class="bi bi-send"></i></div>
+    <h3>No applications yet</h3>
+    <p class="text-muted">Start applying to jobs to track your progress here.</p>
+    <a href="{{ url_for('jobs') }}" class="btn btn-primary">
+      <i class="bi bi-briefcase me-2"></i>Browse Jobs
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Note Modal -->
+<div class="modal fade" id="noteModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content glass-card border-0">
+      <div class="modal-header border-0">
+        <h6 class="modal-title">Add Note</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="noteAppId">
+        <textarea class="form-control" id="noteText" rows="4" placeholder="Add notes, interview dates, contacts..."></textarea>
+      </div>
+      <div class="modal-footer border-0">
+        <button class="btn btn-primary btn-sm" onclick="saveNote()">Save Note</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function updateStatus(appId, newStatus, selectEl) {
+  fetch(`/applications/${appId}/status`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: newStatus })
+  }).then(r => r.json()).then(data => {
+    if (data.success) {
+      selectEl.className = `status-select ${newStatus}`;
+      showToast(`Status updated to ${newStatus}`, 'success');
+    }
+  });
+}
+
+function showNoteModal(appId, currentNote) {
+  document.getElementById('noteAppId').value = appId;
+  document.getElementById('noteText').value = currentNote;
+  new bootstrap.Modal(document.getElementById('noteModal')).show();
+}
+
+function saveNote() {
+  const appId = document.getElementById('noteAppId').value;
+  const notes = document.getElementById('noteText').value;
+  fetch(`/applications/${appId}/notes`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ notes })
+  }).then(r => r.json()).then(data => {
+    if (data.success) {
+      bootstrap.Modal.getInstance(document.getElementById('noteModal')).hide();
+      showToast('Note saved!', 'success');
+    }
+  });
+}
+</script>
+{% endblock %}

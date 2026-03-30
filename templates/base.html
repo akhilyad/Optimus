@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Optimus — {% block title %}AI Job Copilot{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="20" cy="20" r="20" fill="url(#grad)"/>
+        <path d="M12 20 L20 12 L28 20 L20 28 Z" fill="white" opacity="0.9"/>
+        <circle cx="20" cy="20" r="4" fill="white"/>
+        <defs>
+          <linearGradient id="grad" x1="0" y1="0" x2="40" y2="40">
+            <stop offset="0%" stop-color="#7c3aed"/>
+            <stop offset="100%" stop-color="#4f46e5"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+    <div class="logo-text">
+      <span class="logo-name">Optimus</span>
+      <span class="logo-tag">AI Job Copilot</span>
+    </div>
+  </div>
+
+  <div class="sidebar-section-label">MAIN</div>
+  <ul class="sidebar-nav">
+    <li>
+      <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+        <i class="bi bi-grid-fill"></i>
+        <span>Dashboard</span>
+      </a>
+    </li>
+    <li>
+      <a href="{{ url_for('jobs') }}" class="nav-link {% if request.endpoint == 'jobs' %}active{% endif %}">
+        <i class="bi bi-briefcase-fill"></i>
+        <span>Jobs</span>
+        <span class="nav-badge" id="new-jobs-count">0</span>
+      </a>
+    </li>
+    <li>
+      <a href="{{ url_for('applications') }}" class="nav-link {% if request.endpoint == 'applications' %}active{% endif %}">
+        <i class="bi bi-send-fill"></i>
+        <span>Applications</span>
+      </a>
+    </li>
+    <li>
+      <a href="{{ url_for('resume') }}" class="nav-link {% if request.endpoint == 'resume' %}active{% endif %}">
+        <i class="bi bi-file-earmark-person-fill"></i>
+        <span>Resume</span>
+      </a>
+    </li>
+  </ul>
+
+  <div class="sidebar-section-label">SETTINGS</div>
+  <ul class="sidebar-nav">
+    <li>
+      <a href="{{ url_for('settings') }}" class="nav-link {% if request.endpoint == 'settings' %}active{% endif %}">
+        <i class="bi bi-gear-fill"></i>
+        <span>Settings</span>
+      </a>
+    </li>
+    <li>
+      <a href="{{ url_for('logs') }}" class="nav-link {% if request.endpoint == 'logs' %}active{% endif %}">
+        <i class="bi bi-terminal-fill"></i>
+        <span>Activity Logs</span>
+      </a>
+    </li>
+  </ul>
+
+  <div class="sidebar-bottom">
+    <!-- Autopilot status -->
+    <div class="autopilot-widget glass-card" id="autopilotWidget">
+      <div class="autopilot-header">
+        <div class="autopilot-dot" id="autopilotDot"></div>
+        <span id="autopilotLabel">Autopilot Off</span>
+        <button class="btn-icon" onclick="toggleAutopilot()" id="autopilotToggle" title="Toggle Autopilot">
+          <i class="bi bi-power" id="autopilotIcon"></i>
+        </button>
+      </div>
+      <div class="autopilot-desc text-muted small" id="autopilotDesc">Click power to start</div>
+    </div>
+
+    <!-- Ollama status -->
+    <div class="ollama-status" id="ollamaStatus">
+      <span class="ollama-dot"></span>
+      <span class="ollama-text">Checking AI...</span>
+    </div>
+  </div>
+</nav>
+
+<!-- Main content -->
+<div class="main-wrapper">
+  <!-- Top bar -->
+  <header class="topbar">
+    <button class="sidebar-toggle" onclick="toggleSidebar()">
+      <i class="bi bi-list"></i>
+    </button>
+    <div class="topbar-title">{% block page_title %}Optimus{% endblock %}</div>
+    <div class="topbar-actions">
+      <button class="btn btn-primary btn-sm" onclick="triggerScrape()" id="scrapeBtn">
+        <i class="bi bi-search me-1"></i>Find Jobs
+        <span class="spinner-border spinner-border-sm ms-1 d-none" id="scrapingSpinner"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Flash messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flash-container">
+    {% for category, message in messages %}
+    <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show" role="alert">
+      <i class="bi bi-{{ 'check-circle-fill' if category == 'success' else 'exclamation-circle-fill' }} me-2"></i>
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+
+  <!-- Page content -->
+  <main class="page-content">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<!-- Toast notifications -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

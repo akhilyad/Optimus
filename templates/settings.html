@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="settings-page">
+
+  <!-- AI Status banner -->
+  <div class="glass-card ai-status-card mb-4">
+    <div class="d-flex align-items-center gap-3">
+      <div class="ai-status-icon {% if ollama_status %}online{% else %}offline{% endif %}">
+        <i class="bi bi-robot"></i>
+      </div>
+      <div>
+        <div class="fw-semibold">
+          {% if ollama_status %}
+          <span class="text-success">Ollama AI Connected</span>
+          {% else %}
+          <span class="text-warning">Ollama AI Offline</span>
+          {% endif %}
+        </div>
+        <div class="text-muted small">
+          {% if ollama_status %}
+          Free local AI available. Models: {{ ollama_models|join(', ') or 'Loading...' }}
+          {% else %}
+          Install Ollama for free AI features. Template-based generation active.
+          Run: <code class="text-primary">ollama pull llama3.2</code>
+          {% endif %}
+        </div>
+      </div>
+      <button class="btn btn-sm btn-ghost ms-auto" onclick="checkOllamaStatus()">
+        <i class="bi bi-arrow-clockwise"></i> Refresh
+      </button>
+    </div>
+  </div>
+
+  <form id="settingsForm">
+    <div class="settings-grid">
+
+      <!-- Personal info -->
+      <div class="glass-card settings-section">
+        <div class="card-header-custom">
+          <h6><i class="bi bi-person-fill me-2"></i>Personal Information</h6>
+        </div>
+        <div class="settings-fields">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Full Name *</label>
+              <input type="text" name="full_name" class="form-control" value="{{ profile.full_name }}" placeholder="John Doe" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Email *</label>
+              <input type="email" name="email" class="form-control" value="{{ profile.email }}" placeholder="you@example.com" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Phone</label>
+              <input type="tel" name="phone" class="form-control" value="{{ profile.phone }}" placeholder="+1 (555) 000-0000">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Current Location</label>
+              <input type="text" name="location" class="form-control" value="{{ profile.location }}" placeholder="San Francisco, CA">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">LinkedIn URL</label>
+              <input type="url" name="linkedin_url" class="form-control" value="{{ profile.linkedin_url }}" placeholder="https://linkedin.com/in/yourname">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">GitHub URL</label>
+              <input type="url" name="github_url" class="form-control" value="{{ profile.github_url }}" placeholder="https://github.com/yourname">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Portfolio / Website</label>
+              <input type="url" name="portfolio_url" class="form-control" value="{{ profile.portfolio_url }}" placeholder="https://yoursite.com">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Job preferences -->
+      <div class="glass-card settings-section">
+        <div class="card-header-custom">
+          <h6><i class="bi bi-briefcase-fill me-2"></i>Job Preferences</h6>
+        </div>
+        <div class="settings-fields">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label">Target Job Titles *
+                <span class="text-muted small">(comma separated)</span>
+              </label>
+              <input type="text" name="job_titles" class="form-control" value="{{ profile.job_titles }}"
+                     placeholder="Software Engineer, Backend Developer, Full Stack Developer">
+              <div class="form-text">These are used to search and match jobs for you.</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Skills *
+                <span class="text-muted small">(comma separated)</span>
+              </label>
+              <textarea name="skills" class="form-control" rows="3"
+                        placeholder="Python, JavaScript, React, AWS, Docker...">{{ profile.skills }}</textarea>
+              <div class="form-text">Upload a resume to auto-extract skills, or add them manually.</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Years of Experience</label>
+              <input type="number" name="experience_years" class="form-control" value="{{ profile.experience_years }}" min="0" max="50">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Desired Min Salary ($)</label>
+              <input type="number" name="desired_salary_min" class="form-control" value="{{ profile.desired_salary_min }}" step="5000">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Desired Max Salary ($)</label>
+              <input type="number" name="desired_salary_max" class="form-control" value="{{ profile.desired_salary_max }}" step="5000">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Desired Location</label>
+              <input type="text" name="desired_location" class="form-control" value="{{ profile.desired_location }}" placeholder="Remote, New York, London...">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Auto-apply settings -->
+      <div class="glass-card settings-section">
+        <div class="card-header-custom">
+          <h6><i class="bi bi-robot me-2"></i>Autopilot Settings</h6>
+        </div>
+        <div class="settings-fields">
+          <div class="row g-3">
+            <div class="col-12">
+              <div class="toggle-setting">
+                <div class="toggle-info">
+                  <div class="toggle-title">Enable Auto-Apply Autopilot</div>
+                  <div class="toggle-desc text-muted small">Automatically apply to high-matching jobs in the background</div>
+                </div>
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" name="auto_apply_enabled" id="autoApplyToggle"
+                         {% if profile.auto_apply_enabled %}checked{% endif %} value="true">
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Daily Application Limit</label>
+              <input type="number" name="daily_apply_limit" class="form-control" value="{{ profile.daily_apply_limit }}" min="1" max="50">
+              <div class="form-text">Max applications per day in autopilot mode</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Blacklist Companies
+                <span class="text-muted small">(comma separated)</span>
+              </label>
+              <input type="text" name="blacklist_companies" class="form-control" value="{{ profile.blacklist_companies }}"
+                     placeholder="Company A, Company B...">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Blacklist Keywords
+                <span class="text-muted small">(comma separated)</span>
+              </label>
+              <input type="text" name="blacklist_keywords" class="form-control" value="{{ profile.blacklist_keywords }}"
+                     placeholder="unpaid, intern, commission...">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cover letter template -->
+      <div class="glass-card settings-section">
+        <div class="card-header-custom">
+          <h6><i class="bi bi-file-text-fill me-2"></i>Cover Letter Template</h6>
+          <span class="text-muted small">Leave blank to use AI generation</span>
+        </div>
+        <div class="settings-fields">
+          <textarea name="cover_letter_template" class="form-control" rows="8"
+                    placeholder="Write your cover letter template here. Use {job_title}, {company}, {name}, {skills} as placeholders.">{{ profile.cover_letter_template }}</textarea>
+          <div class="form-text mt-1">
+            Available variables: <code>{job_title}</code>, <code>{company}</code>, <code>{name}</code>, <code>{skills}</code>, <code>{experience}</code>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-save-bar">
+      <button type="button" class="btn btn-primary btn-lg" onclick="saveSettings()">
+        <i class="bi bi-check-circle me-2"></i>Save Settings
+      </button>
+      <span class="save-feedback" id="saveFeedback"></span>
+    </div>
+  </form>
+</div>
+
+<script>
+function saveSettings() {
+  const form = document.getElementById('settingsForm');
+  const formData = new FormData(form);
+  const data = Object.fromEntries(formData.entries());
+
+  // Handle checkbox
+  data.auto_apply_enabled = document.getElementById('autoApplyToggle').checked;
+
+  fetch('/settings/save', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  }).then(r => r.json()).then(result => {
+    if (result.success) {
+      showToast('Settings saved successfully!', 'success');
+      document.getElementById('saveFeedback').innerHTML = '<span class="text-success"><i class="bi bi-check-circle me-1"></i>Saved</span>';
+      setTimeout(() => document.getElementById('saveFeedback').innerHTML = '', 3000);
+    }
+  });
+}
+
+function checkOllamaStatus() {
+  fetch('/api/ollama/status').then(r => r.json()).then(data => {
+    const msg = data.available
+      ? `Ollama online. Models: ${data.models.join(', ') || 'none loaded'}`
+      : 'Ollama is offline. Run: ollama serve';
+    showToast(msg, data.available ? 'success' : 'warning');
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,101 @@
+<svg viewBox="0 0 1200 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0a0a12"/>
+      <stop offset="100%" stop-color="#1a0a2e"/>
+    </linearGradient>
+    <linearGradient id="logoGrad" x1="0" y1="0" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#4f46e5"/>
+    </linearGradient>
+    <linearGradient id="textGrad" x1="0" y1="0" x2="500" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a78bfa"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="softglow">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="300" fill="url(#bg)"/>
+
+  <!-- Grid lines -->
+  <g opacity="0.04" stroke="#7c3aed" stroke-width="1">
+    <line x1="0" y1="50" x2="1200" y2="50"/>
+    <line x1="0" y1="100" x2="1200" y2="100"/>
+    <line x1="0" y1="150" x2="1200" y2="150"/>
+    <line x1="0" y1="200" x2="1200" y2="200"/>
+    <line x1="0" y1="250" x2="1200" y2="250"/>
+    <line x1="100" y1="0" x2="100" y2="300"/>
+    <line x1="200" y1="0" x2="200" y2="300"/>
+    <line x1="300" y1="0" x2="300" y2="300"/>
+    <line x1="400" y1="0" x2="400" y2="300"/>
+    <line x1="500" y1="0" x2="500" y2="300"/>
+    <line x1="600" y1="0" x2="600" y2="300"/>
+    <line x1="700" y1="0" x2="700" y2="300"/>
+    <line x1="800" y1="0" x2="800" y2="300"/>
+    <line x1="900" y1="0" x2="900" y2="300"/>
+    <line x1="1000" y1="0" x2="1000" y2="300"/>
+    <line x1="1100" y1="0" x2="1100" y2="300"/>
+  </g>
+
+  <!-- Glow orbs -->
+  <circle cx="200" cy="150" r="120" fill="#7c3aed" opacity="0.06" filter="url(#softglow)"/>
+  <circle cx="1000" cy="150" r="100" fill="#4f46e5" opacity="0.05" filter="url(#softglow)"/>
+
+  <!-- Logo icon -->
+  <g transform="translate(80, 110)" filter="url(#glow)">
+    <circle cx="40" cy="40" r="40" fill="url(#logoGrad)"/>
+    <polygon points="40,10 70,40 40,70 10,40" fill="white" opacity="0.9"/>
+    <circle cx="40" cy="40" r="9" fill="white"/>
+  </g>
+
+  <!-- OPTIMUS text -->
+  <text x="160" y="165" font-family="'Segoe UI', Arial, sans-serif" font-size="64" font-weight="800"
+        fill="url(#textGrad)" letter-spacing="3" filter="url(#glow)">OPTIMUS</text>
+
+  <!-- Tagline -->
+  <text x="162" y="200" font-family="'Segoe UI', Arial, sans-serif" font-size="18"
+        fill="#64748b" letter-spacing="4">AI JOB APPLICATION AUTOPILOT</text>
+
+  <!-- Right side feature pills -->
+  <g transform="translate(780, 70)">
+    <!-- Pill 1 -->
+    <rect x="0" y="0" width="160" height="34" rx="17" fill="rgba(124,58,237,0.15)" stroke="rgba(124,58,237,0.4)" stroke-width="1"/>
+    <circle cx="17" cy="17" r="6" fill="#10b981"/>
+    <text x="32" y="22" font-family="Arial, sans-serif" font-size="13" fill="#a78bfa">🔍 Multi-Source Scraping</text>
+
+    <!-- Pill 2 -->
+    <rect x="0" y="50" width="160" height="34" rx="17" fill="rgba(16,185,129,0.1)" stroke="rgba(16,185,129,0.3)" stroke-width="1"/>
+    <circle cx="17" cy="67" r="6" fill="#10b981"/>
+    <text x="32" y="72" font-family="Arial, sans-serif" font-size="13" fill="#34d399">🤖 AI Match Scoring</text>
+
+    <!-- Pill 3 -->
+    <rect x="0" y="100" width="160" height="34" rx="17" fill="rgba(99,102,241,0.12)" stroke="rgba(99,102,241,0.35)" stroke-width="1"/>
+    <circle cx="17" cy="117" r="6" fill="#6366f1"/>
+    <text x="32" y="122" font-family="Arial, sans-serif" font-size="13" fill="#818cf8">⚡ Auto Apply Bot</text>
+
+    <!-- Pill 4 -->
+    <rect x="0" y="150" width="160" height="34" rx="17" fill="rgba(245,158,11,0.1)" stroke="rgba(245,158,11,0.3)" stroke-width="1"/>
+    <circle cx="17" cy="167" r="6" fill="#f59e0b"/>
+    <text x="32" y="172" font-family="Arial, sans-serif" font-size="13" fill="#fbbf24">📝 Cover Letter AI</text>
+  </g>
+
+  <!-- Stats row -->
+  <g transform="translate(160, 230)">
+    <text font-family="Arial, sans-serif" font-size="12" fill="#4a5568">
+      <tspan fill="#7c3aed" font-weight="700">FREE</tspan> · No API keys ·
+      <tspan fill="#7c3aed" font-weight="700"> LOCAL</tspan> · No subscriptions ·
+      <tspan fill="#7c3aed" font-weight="700"> OPEN SOURCE</tspan> · MIT License
+    </text>
+  </g>
+
+  <!-- Border accent -->
+  <rect x="0" y="0" width="4" height="300" fill="url(#logoGrad)"/>
+</svg>

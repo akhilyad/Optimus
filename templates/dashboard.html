@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+  <!-- Welcome banner -->
+  {% if not profile.full_name %}
+  <div class="setup-banner glass-card mb-4">
+    <div class="d-flex align-items-center gap-3">
+      <div class="setup-icon"><i class="bi bi-person-gear"></i></div>
+      <div>
+        <h6 class="mb-1">Complete your profile to get started</h6>
+        <p class="text-muted mb-0 small">Add your name, email, and target job titles to enable AI matching and auto-apply.</p>
+      </div>
+      <a href="{{ url_for('settings') }}" class="btn btn-primary btn-sm ms-auto">Setup Profile</a>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Stats row -->
+  <div class="stats-grid">
+    <div class="stat-card glass-card">
+      <div class="stat-icon jobs-icon"><i class="bi bi-briefcase-fill"></i></div>
+      <div class="stat-content">
+        <div class="stat-number">{{ total_jobs }}</div>
+        <div class="stat-label">Total Jobs Found</div>
+        <div class="stat-delta {% if new_jobs > 0 %}positive{% endif %}">
+          <i class="bi bi-arrow-up-right"></i> {{ new_jobs }} new
+        </div>
+      </div>
+    </div>
+    <div class="stat-card glass-card">
+      <div class="stat-icon apply-icon"><i class="bi bi-send-fill"></i></div>
+      <div class="stat-content">
+        <div class="stat-number">{{ total_applications }}</div>
+        <div class="stat-label">Total Applications</div>
+        <div class="stat-delta {% if applied_today > 0 %}positive{% endif %}">
+          <i class="bi bi-calendar-check"></i> {{ applied_today }} today
+        </div>
+      </div>
+    </div>
+    <div class="stat-card glass-card">
+      <div class="stat-icon interview-icon"><i class="bi bi-people-fill"></i></div>
+      <div class="stat-content">
+        <div class="stat-number">{{ interviews }}</div>
+        <div class="stat-label">Interviews</div>
+        <div class="stat-delta positive">
+          <i class="bi bi-arrow-up-right"></i> Active pipeline
+        </div>
+      </div>
+    </div>
+    <div class="stat-card glass-card">
+      <div class="stat-icon offer-icon"><i class="bi bi-trophy-fill"></i></div>
+      <div class="stat-content">
+        <div class="stat-number">{{ offers }}</div>
+        <div class="stat-label">Offers</div>
+        <div class="stat-delta {% if offers > 0 %}positive{% endif %}">
+          <i class="bi bi-star-fill"></i>
+          {% if total_applications > 0 %}{{ "%.1f"|format(offers / total_applications * 100) }}% rate{% else %}—{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main grid -->
+  <div class="dashboard-grid">
+    <!-- Applications chart -->
+    <div class="glass-card chart-card">
+      <div class="card-header-custom">
+        <h6><i class="bi bi-bar-chart-fill me-2"></i>Applications (14 days)</h6>
+        <div class="card-actions">
+          <a href="{{ url_for('applications') }}" class="btn btn-sm btn-ghost">View all</a>
+        </div>
+      </div>
+      <div class="chart-container">
+        <canvas id="applicationsChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Status breakdown -->
+    <div class="glass-card chart-card small-chart">
+      <div class="card-header-custom">
+        <h6><i class="bi bi-pie-chart-fill me-2"></i>Status Breakdown</h6>
+      </div>
+      <div class="chart-container" style="height: 180px;">
+        <canvas id="statusChart"></canvas>
+      </div>
+      <div class="status-legend mt-2">
+        {% for status, count in status_counts.items() %}
+        <div class="legend-item">
+          <span class="legend-dot {{ status }}"></span>
+          <span class="legend-label">{{ status|title }}</span>
+          <span class="legend-count">{{ count }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Second grid row -->
+  <div class="dashboard-grid-2">
+    <!-- Quick actions -->
+    <div class="glass-card">
+      <div class="card-header-custom">
+        <h6><i class="bi bi-lightning-fill me-2"></i>Quick Actions</h6>
+      </div>
+      <div class="quick-actions">
+        <button class="action-btn primary" onclick="triggerScrape()">
+          <div class="action-icon"><i class="bi bi-search"></i></div>
+          <div class="action-text">
+            <div class="action-title">Find Jobs</div>
+            <div class="action-desc">Scan all job boards now</div>
+          </div>
+          <i class="bi bi-chevron-right action-arrow"></i>
+        </button>
+        <button class="action-btn {% if autopilot_active %}danger{% else %}success{% endif %}"
+                onclick="toggleAutopilot()" id="autopilotActionBtn">
+          <div class="action-icon"><i class="bi bi-robot"></i></div>
+          <div class="action-text">
+            <div class="action-title">{% if autopilot_active %}Stop{% else %}Start{% endif %} Autopilot</div>
+            <div class="action-desc">Auto-apply to matching jobs</div>
+          </div>
+          <div class="action-status {% if autopilot_active %}active{% endif %}" id="autopilotStatusDot"></div>
+        </button>
+        <a href="{{ url_for('jobs') }}" class="action-btn secondary">
+          <div class="action-icon"><i class="bi bi-funnel-fill"></i></div>
+          <div class="action-text">
+            <div class="action-title">Browse Jobs</div>
+            <div class="action-desc">{{ new_jobs }} new jobs waiting</div>
+          </div>
+          <i class="bi bi-chevron-right action-arrow"></i>
+        </a>
+        <a href="{{ url_for('resume') }}" class="action-btn secondary">
+          <div class="action-icon"><i class="bi bi-file-earmark-person-fill"></i></div>
+          <div class="action-text">
+            <div class="action-title">{% if active_resume %}Update Resume{% else %}Upload Resume{% endif %}</div>
+            <div class="action-desc">{% if active_resume %}{{ active_resume.original_name }}{% else %}No resume uploaded{% endif %}</div>
+          </div>
+          <i class="bi bi-chevron-right action-arrow"></i>
+        </a>
+      </div>
+    </div>
+
+    <!-- Recent applications -->
+    <div class="glass-card">
+      <div class="card-header-custom">
+        <h6><i class="bi bi-clock-history me-2"></i>Recent Applications</h6>
+        <a href="{{ url_for('applications') }}" class="btn btn-sm btn-ghost">View all</a>
+      </div>
+      <div class="recent-list">
+        {% if recent_applications %}
+        {% for app in recent_applications %}
+        <div class="recent-item">
+          <div class="recent-logo">
+            {{ app.job.company[0].upper() }}
+          </div>
+          <div class="recent-info">
+            <div class="recent-title">{{ app.job.title }}</div>
+            <div class="recent-company">{{ app.job.company }}</div>
+          </div>
+          <div class="recent-meta">
+            <span class="status-badge {{ app.status }}">{{ app.status|title }}</span>
+            <div class="recent-time">{{ app.applied_at|timeago }}</div>
+          </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty-state-small">
+          <i class="bi bi-inbox"></i>
+          <p>No applications yet. Start applying!</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Activity log -->
+    <div class="glass-card">
+      <div class="card-header-custom">
+        <h6><i class="bi bi-activity me-2"></i>Live Activity</h6>
+        <a href="{{ url_for('logs') }}" class="btn btn-sm btn-ghost">View all</a>
+      </div>
+      <div class="activity-feed" id="activityFeed">
+        {% if recent_logs %}
+        {% for log in recent_logs %}
+        <div class="activity-item {{ log.level }}">
+          <span class="activity-dot {{ log.level }}"></span>
+          <div class="activity-content">
+            <div class="activity-msg">{{ log.message }}</div>
+            <div class="activity-time">{{ log.created_at|timeago }}</div>
+          </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="empty-state-small">
+          <i class="bi bi-broadcast"></i>
+          <p>Activity will appear here</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Initialize dashboard charts
+  fetch('/api/stats').then(r => r.json()).then(data => {
+    // Applications chart
+    const appCtx = document.getElementById('applicationsChart');
+    if (appCtx) {
+      new Chart(appCtx, {
+        type: 'bar',
+        data: {
+          labels: data.applications_by_day.map(d => d.date),
+          datasets: [{
+            label: 'Applications',
+            data: data.applications_by_day.map(d => d.count),
+            backgroundColor: 'rgba(124, 58, 237, 0.7)',
+            borderColor: 'rgba(124, 58, 237, 1)',
+            borderWidth: 1,
+            borderRadius: 4,
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8', font: { size: 11 } } },
+            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8', font: { size: 11 }, stepSize: 1 }, beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    // Status pie chart
+    const statusCtx = document.getElementById('statusChart');
+    if (statusCtx && data.status_breakdown.length > 0) {
+      const colors = { applied: '#6366f1', interview: '#f59e0b', offer: '#10b981', rejected: '#ef4444' };
+      new Chart(statusCtx, {
+        type: 'doughnut',
+        data: {
+          labels: data.status_breakdown.map(s => s.status),
+          datasets: [{
+            data: data.status_breakdown.map(s => s.count),
+            backgroundColor: data.status_breakdown.map(s => colors[s.status] || '#94a3b8'),
+            borderWidth: 0,
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          cutout: '70%',
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    // Update job count badge
+    document.getElementById('new-jobs-count').textContent = data.new_jobs || 0;
+  });
+</script>
+{% endblock %}

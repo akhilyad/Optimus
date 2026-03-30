@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Jobs{% endblock %}
+{% block page_title %}Job Board{% endblock %}
+
+{% block content %}
+<div class="jobs-page">
+
+  <!-- Filters bar -->
+  <div class="filters-bar glass-card">
+    <form method="GET" class="d-flex align-items-center gap-3 flex-wrap" id="filtersForm">
+      <div class="search-input-wrap">
+        <i class="bi bi-search search-icon"></i>
+        <input type="text" name="q" value="{{ search }}" placeholder="Search jobs..." class="form-control search-input">
+      </div>
+
+      <select name="status" class="form-select form-select-sm filter-select" onchange="this.form.submit()">
+        <option value="new" {% if current_status == 'new' %}selected{% endif %}>New Jobs</option>
+        <option value="saved" {% if current_status == 'saved' %}selected{% endif %}>Saved</option>
+        <option value="applied" {% if current_status == 'applied' %}selected{% endif %}>Applied</option>
+        <option value="hidden" {% if current_status == 'hidden' %}selected{% endif %}>Hidden</option>
+        <option value="" {% if not current_status %}selected{% endif %}>All Status</option>
+      </select>
+
+      <select name="source" class="form-select form-select-sm filter-select" onchange="this.form.submit()">
+        <option value="">All Sources</option>
+        {% for source_name, count in sources %}
+        <option value="{{ source_name }}" {% if current_source == source_name %}selected{% endif %}>
+          {{ source_name|title }} ({{ count }})
+        </option>
+        {% endfor %}
+      </select>
+
+      <select name="sort" class="form-select form-select-sm filter-select" onchange="this.form.submit()">
+        <option value="match_score" {% if sort == 'match_score' %}selected{% endif %}>Best Match</option>
+        <option value="date" {% if sort == 'date' %}selected{% endif %}>Latest</option>
+        <option value="company" {% if sort == 'company' %}selected{% endif %}>Company A-Z</option>
+      </select>
+
+      <button type="submit" class="btn btn-primary btn-sm">
+        <i class="bi bi-funnel me-1"></i>Filter
+      </button>
+      <a href="{{ url_for('jobs') }}" class="btn btn-ghost btn-sm">Clear</a>
+    </form>
+
+    <div class="filter-info ms-auto text-muted small">
+      {{ jobs.total }} jobs found
+    </div>
+  </div>
+
+  <!-- Jobs grid -->
+  {% if jobs.items %}
+  <div class="jobs-grid" id="jobsGrid">
+    {% for job in jobs.items %}
+    <div class="job-card glass-card" data-job-id="{{ job.id }}">
+      <div class="job-card-header">
+        <div class="job-logo">
+          {% if job.company_logo %}
+          <img src="{{ job.company_logo }}" alt="{{ job.company }}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+          <span class="logo-fallback" style="display:none;">{{ job.company[0].upper() }}</span>
+          {% else %}
+          <span class="logo-fallback">{{ job.company[0].upper() }}</span>
+          {% endif %}
+        </div>
+        <div class="job-source-badge {{ job.source }}">{{ job.source|title }}</div>
+      </div>
+
+      <div class="job-info">
+        <h3 class="job-title">
+          <a href="{{ url_for('job_detail', job_id=job.id) }}">{{ job.title }}</a>
+        </h3>
+        <div class="job-company">{{ job.company }}</div>
+        <div class="job-meta">
+          <span class="job-location"><i class="bi bi-geo-alt me-1"></i>{{ job.location or 'Remote' }}</span>
+          {% if job.salary %}
+          <span class="job-salary"><i class="bi bi-currency-dollar me-1"></i>{{ job.salary }}</span>
+          {% endif %}
+          {% if job.remote %}
+          <span class="remote-badge"><i class="bi bi-house-fill me-1"></i>Remote</span>
+          {% endif %}
+        </div>
+        {% if job.tags %}
+        <div class="job-tags">
+          {% for tag in job.get_tags_list()[:4] %}
+          <span class="tag-chip">{{ tag }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="job-card-footer">
+        <div class="match-score {{ job.match_score|score_color }}">
+          <div class="match-ring">
+            <svg viewBox="0 0 36 36">
+              <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="3"/>
+              <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                fill="none" stroke="currentColor" stroke-width="3"
+                stroke-dasharray="{{ job.match_score }}, 100"
+                stroke-linecap="round"/>
+            </svg>
+            <span class="match-number">{{ job.match_score|int }}%</span>
+          </div>
+          <span class="match-label">Match</span>
+        </div>
+
+        <div class="job-time text-muted small">{{ job.scraped_at|timeago }}</div>
+
+        <div class="job-actions">
+          <button class="btn-icon save-btn" title="Save" onclick="saveJob({{ job.id }}, this)">
+            <i class="bi bi-bookmark{% if job.status == 'saved' %}-fill{% endif %}"></i>
+          </button>
+          <button class="btn-icon hide-btn" title="Hide" onclick="hideJob({{ job.id }}, this)">
+            <i class="bi bi-eye-slash"></i>
+          </button>
+          <a href="{{ url_for('job_detail', job_id=job.id) }}" class="btn btn-sm btn-primary apply-btn">
+            Apply <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Pagination -->
+  {% if jobs.pages > 1 %}
+  <nav class="pagination-nav">
+    <ul class="pagination">
+      {% if jobs.has_prev %}
+      <li class="page-item">
+        <a class="page-link" href="{{ url_for('jobs', page=jobs.prev_num, status=current_status, source=current_source, q=search, sort=sort) }}">
+          <i class="bi bi-chevron-left"></i>
+        </a>
+      </li>
+      {% endif %}
+      {% for page_num in jobs.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+        {% if page_num %}
+        <li class="page-item {% if page_num == jobs.page %}active{% endif %}">
+          <a class="page-link" href="{{ url_for('jobs', page=page_num, status=current_status, source=current_source, q=search, sort=sort) }}">{{ page_num }}</a>
+        </li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+        {% endif %}
+      {% endfor %}
+      {% if jobs.has_next %}
+      <li class="page-item">
+        <a class="page-link" href="{{ url_for('jobs', page=jobs.next_num, status=current_status, source=current_source, q=search, sort=sort) }}">
+          <i class="bi bi-chevron-right"></i>
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+
+  {% else %}
+  <!-- Empty state -->
+  <div class="empty-state glass-card">
+    <div class="empty-icon"><i class="bi bi-briefcase"></i></div>
+    <h3>No jobs found</h3>
+    <p class="text-muted">
+      {% if search %}No results for "{{ search }}". Try different keywords.{% else %}
+      Click "Find Jobs" to scan job boards and find matching opportunities.{% endif %}
+    </p>
+    <button class="btn btn-primary" onclick="triggerScrape()">
+      <i class="bi bi-search me-2"></i>Find Jobs Now
+    </button>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
